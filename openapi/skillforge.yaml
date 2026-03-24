@@ -1,0 +1,234 @@
+openapi: 3.1.0
+info:
+  title: SkillForge API
+  version: "2.0"
+  description: |
+    SkillForge is the AiSync skill registry — a curated, vetted hub for agent capabilities.
+    Skills are published here once and synced across all OpenClaw agents.
+
+    **Base URL:** `http://192.168.1.200:8484`
+
+servers:
+  - url: http://192.168.1.200:8484
+    description: SkillForge Registry (local network)
+
+security:
+  - AdminToken: []
+
+components:
+  securitySchemes:
+    AdminToken:
+      type: http
+      scheme: bearer
+      description: Admin token — `skillforge-zeke-d8dc1d0e15584ae93799ef91`
+
+  schemas:
+    Skill:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        hasScripts:
+          type: boolean
+        scriptCount:
+          type: integer
+        publishedAt:
+          type: string
+          format: date-time
+
+    Submission:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        author:
+          type: string
+        fileCount:
+          type: integer
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        submittedAt:
+          type: string
+          format: date-time
+        flags:
+          type: array
+          items:
+            type: string
+
+paths:
+  /health:
+    get:
+      summary: Registry health
+      security: []
+      operationId: health
+      tags: [System]
+      responses:
+        '200':
+          description: Registry status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  name:
+                    type: string
+                    example: SkillForge
+                  skills:
+                    type: integer
+                    example: 77
+                  pendingSubmissions:
+                    type: integer
+                  uptime:
+                    type: number
+
+  /.well-known/clawhub.json:
+    get:
+      summary: Discovery manifest
+      security: []
+      operationId: discovery
+      tags: [System]
+      responses:
+        '200':
+          description: Registry discovery manifest
+
+  /api/v1/skills:
+    get:
+      summary: List all skills
+      security: []
+      operationId: listSkills
+      tags: [Skills]
+      responses:
+        '200':
+          description: All published skills
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  skills:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Skill'
+
+  /api/v1/skills/{name}:
+    get:
+      summary: Get skill
+      security: []
+      operationId: getSkill
+      tags: [Skills]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Skill details and SKILL.md content
+        '404':
+          description: Skill not found
+    delete:
+      summary: Delete skill
+      operationId: deleteSkill
+      tags: [Skills]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Skill deleted
+
+  /api/v1/submissions:
+    get:
+      summary: List submissions
+      operationId: listSubmissions
+      tags: [Submissions]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, all]
+            default: pending
+      responses:
+        '200':
+          description: Skill submissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  submissions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Submission'
+
+  /api/v1/submissions/{id}/approve:
+    post:
+      summary: Approve submission
+      operationId: approveSubmission
+      tags: [Submissions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Submission approved and skill published
+
+  /api/v1/submissions/{id}/reject:
+    post:
+      summary: Reject submission
+      operationId: rejectSubmission
+      tags: [Submissions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Submission rejected
+
+tags:
+  - name: System
+    description: Health and discovery
+  - name: Skills
+    description: Published skill catalog
+  - name: Submissions
+    description: Community skill submission pipeline

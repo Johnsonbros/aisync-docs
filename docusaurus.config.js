@@ -4,7 +4,6 @@ const config = {
   title: "AiSync Documentation",
   tagline: "Your AI, Your Way",
   favicon: "img/favicon.ico",
-  future: { v4: true },
   url: "https://docs.aisyncservices.com",
   baseUrl: "/",
   onBrokenLinks: "warn",
@@ -24,8 +23,8 @@ const config = {
     navbar: {
       title: "AiSync",
       items: [
-        { type: "docSidebar", sidebarId: "tutorialSidebar", position: "left", label: "Guides" },
-        { to: "/api-reference", label: "API Reference", position: "left" },
+        { type: "docSidebar", sidebarId: "tutorialSidebar", position: "left", label: "Docs" },
+        { to: "/api/quick-start", label: "API", position: "left" },
         { to: "/faq", label: "FAQ", position: "left" },
       ],
     },
@@ -38,6 +37,15 @@ const config = {
             { label: "Getting Started", to: "/getting-started" },
             { label: "Features", to: "/features" },
             { label: "Pricing", to: "/pricing" },
+          ],
+        },
+        {
+          title: "API",
+          items: [
+            { label: "Quick Start", to: "/api/quick-start" },
+            { label: "Authentication", to: "/authentication" },
+            { label: "Models", to: "/models" },
+            { label: "Error Reference", to: "/reference/errors" },
           ],
         },
         {

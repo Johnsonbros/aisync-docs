@@ -1,0 +1,402 @@
+openapi: 3.1.0
+info:
+  title: AiSync AI Gateway
+  version: "1.0"
+  description: |
+    The AiSync AI Gateway is a smart inference router that automatically selects the best
+    available model — local GPU first, cloud fallback when needed. It classifies every
+    request, tracks pool health, and logs all requests for analysis and self-tuning.
+
+    **Base URL:** `http://192.168.1.200:4000`
+  contact:
+    name: AiSync Support
+    email: support@aisyncservices.com
+    url: https://aisyncservices.com
+
+servers:
+  - url: http://192.168.1.200:4000
+    description: AiSync Server (local network)
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Use the Router API Key. Internal default: `43a2eee19a77592ec83ab237e25e3d4f040757c2a4298c71`
+
+  schemas:
+    Message:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant]
+        content:
+          type: string
+
+    ChatRequest:
+      type: object
+      required: [model, messages]
+      properties:
+        model:
+          type: string
+          description: Model alias to use (router may override based on pool health)
+          example: local/qwen-workhorse
+          enum:
+            - local/qwen-workhorse
+            - anthropic/claude-sonnet-4-6:max
+            - anthropic/claude-opus-4:max
+            - anthropic/claude-haiku-4:max
+            - claude-sonnet-4-6
+            - claude-opus-4-6
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        max_tokens:
+          type: integer
+          description: Maximum tokens to generate (capped by policy)
+          example: 500
+        stream:
+          type: boolean
+          default: false
+          description: Streaming not supported — always set to false
+
+    RouterMetadata:
+      type: object
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        intent:
+          type: string
+          enum: [cheap, creative, tool, heartbeat, background]
+        query_class:
+          type: string
+          example: short_answer
+        query_class_confidence:
+          type: number
+          example: 0.94
+        pool:
+          type: string
+          example: local_interactive
+        provider:
+          type: string
+          example: local
+        policy_version:
+          type: integer
+        tenant_class:
+          type: string
+          example: customer_standard
+        attempts:
+          type: array
+          items:
+            type: string
+
+    ChatResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          example: chat.completion
+        created:
+          type: integer
+        model:
+          type: string
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              message:
+                $ref: '#/components/schemas/Message'
+              finish_reason:
+                type: string
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+            completion_tokens:
+              type: integer
+            total_tokens:
+              type: integer
+        router:
+          $ref: '#/components/schemas/RouterMetadata'
+
+    PoolHealth:
+      type: object
+      properties:
+        pool_name:
+          type: string
+        health_state:
+          type: string
+          enum: [healthy, degraded, down]
+        queue_depth:
+          type: integer
+        active_requests:
+          type: integer
+        timeout_rate_5m:
+          type: number
+        updated_at:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Public health check. No authentication required.
+      security: []
+      operationId: healthCheck
+      tags: [System]
+      responses:
+        '200':
+          description: Gateway is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  policy_version:
+                    type: integer
+                    example: 1
+
+  /v1/chat/completions:
+    post:
+      summary: Chat completions
+      description: |
+        Main inference endpoint. OpenAI-compatible format. The router automatically
+        classifies the request, selects the best available pool, and falls back to
+        cloud models if local GPU is unavailable.
+      operationId: chatCompletions
+      tags: [Inference]
+      parameters:
+        - name: X-Route-Intent
+          in: header
+          schema:
+            type: string
+            enum: [cheap, creative, tool, heartbeat, background]
+            default: cheap
+          description: Routing hint — influences which model pool is selected
+        - name: X-Org-Id
+          in: header
+          schema:
+            type: string
+          description: Organization ID for tenant classification and logging
+        - name: X-User-Id
+          in: header
+          schema:
+            type: string
+          description: User ID for request logging
+        - name: X-Priority
+          in: header
+          schema:
+            type: integer
+            default: 0
+          description: Request priority (higher = more urgent)
+        - name: X-Max-Output
+          in: header
+          schema:
+            type: integer
+          description: Override maximum output tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              simple:
+                summary: Simple chat request
+                value:
+                  model: local/qwen-workhorse
+                  messages:
+                    - role: user
+                      content: What is 2+2?
+                  max_tokens: 50
+              creative:
+                summary: Creative task routed to cloud
+                value:
+                  model: anthropic/claude-sonnet-4-6:max
+                  messages:
+                    - role: system
+                      content: You are a helpful assistant.
+                    - role: user
+                      content: Write a detailed proposal for a new AI product feature.
+                  max_tokens: 1200
+      responses:
+        '200':
+          description: Successful completion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: All model pools failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /feedback:
+    post:
+      summary: Submit feedback
+      description: Submit quality feedback for a completed request to improve routing policy.
+      operationId: submitFeedback
+      tags: [Inference]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, feedback]
+              properties:
+                request_id:
+                  type: string
+                  format: uuid
+                  description: UUID from `router.request_id` in the completion response
+                feedback:
+                  type: integer
+                  enum: [-1, 0, 1]
+                  description: "`1` = good, `-1` = bad, `0` = neutral"
+                comment:
+                  type: string
+                org_id:
+                  type: string
+                user_id:
+                  type: string
+      responses:
+        '200':
+          description: Feedback recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /health/pools:
+    get:
+      summary: Get pool health
+      description: Returns health state of all model pools. Requires admin key.
+      operationId: getPoolHealth
+      tags: [Admin]
+      responses:
+        '200':
+          description: Pool health states
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  policy_version:
+                    type: integer
+                  pools:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/PoolHealth'
+    post:
+      summary: Update pool health
+      description: Update a pool's health state. Called by the health probe container.
+      operationId: updatePoolHealth
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolHealth'
+      responses:
+        '200':
+          description: Pool health updated
+
+  /policy:
+    get:
+      summary: Get active policy
+      description: Returns the active routing policy summary.
+      operationId: getPolicy
+      tags: [Admin]
+      responses:
+        '200':
+          description: Policy summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: integer
+                  path:
+                    type: string
+                  pools:
+                    type: array
+                    items:
+                      type: string
+                  intents:
+                    type: array
+                    items:
+                      type: string
+
+  /policy/rollback:
+    post:
+      summary: Rollback policy
+      description: Rollback to a previous policy version.
+      operationId: rollbackPolicy
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: integer
+      responses:
+        '200':
+          description: Policy rolled back
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  active_version:
+                    type: integer
+
+tags:
+  - name: Inference
+    description: LLM inference endpoints
+  - name: System
+    description: Health and status
+  - name: Admin
+    description: Pool management and policy control (admin key required)

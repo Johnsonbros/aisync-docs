@@ -1,5 +1,6 @@
 const sidebars = {
   tutorialSidebar: [
+    // ── Public / Product ────────────────────────────────────────────────
     "intro",
     "getting-started",
     "features",
@@ -7,6 +8,20 @@ const sidebars = {
     "faq",
     "support",
     "privacy",
+
+    // ── Developer ────────────────────────────────────────────────────────
+    {
+      type: "category",
+      label: "Developer",
+      collapsed: false,
+      items: [
+        "api/quick-start",
+        "authentication",
+        "models",
+      ],
+    },
+
+    // ── API Reference ────────────────────────────────────────────────────
     {
       type: "category",
       label: "API Reference",
@@ -18,6 +33,18 @@ const sidebars = {
         "api/whisper-api",
       ],
     },
+
+    // ── Reference ────────────────────────────────────────────────────────
+    {
+      type: "category",
+      label: "Reference",
+      collapsed: false,
+      items: [
+        "reference/errors",
+      ],
+    },
+
+    // ── Internal ─────────────────────────────────────────────────────────
     {
       type: "category",
       label: "Internal",

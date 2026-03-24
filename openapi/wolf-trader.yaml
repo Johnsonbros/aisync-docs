@@ -1,0 +1,416 @@
+openapi: 3.1.0
+info:
+  title: Wolf Trader API
+  version: "1.0"
+  description: |
+    Wolf Trader is an automated algorithmic trading system with multiple quantitative
+    strategies. Currently running in **DRY_RUN** mode (paper trading).
+
+    **Base URL:** `http://192.168.1.200:8000`
+
+servers:
+  - url: http://192.168.1.200:8000
+    description: Wolf Trader (local network)
+
+paths:
+  /api/status:
+    get:
+      summary: System status
+      description: All accounts, active strategies, scheduler state.
+      operationId: getStatus
+      tags: [Status]
+      responses:
+        '200':
+          description: System status
+
+  /api/account/{name}:
+    get:
+      summary: Account details
+      operationId: getAccount
+      tags: [Status]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Account balance, positions, P&L
+
+  /api/positions:
+    get:
+      summary: All open positions
+      operationId: getPositions
+      tags: [Status]
+      responses:
+        '200':
+          description: Open positions across all accounts
+
+  /api/risk:
+    get:
+      summary: Risk metrics
+      operationId: getRisk
+      tags: [Status]
+      responses:
+        '200':
+          description: Current risk metrics
+
+  /api/exposure:
+    get:
+      summary: Portfolio exposure
+      operationId: getExposure
+      tags: [Portfolio]
+      responses:
+        '200':
+          description: Exposure by sector and symbol
+
+  /api/portfolio/history:
+    get:
+      summary: Portfolio history
+      operationId: getPortfolioHistory
+      tags: [Portfolio]
+      responses:
+        '200':
+          description: Portfolio value over time
+
+  /api/portfolio/summary:
+    get:
+      summary: Portfolio summary
+      operationId: getPortfolioSummary
+      tags: [Portfolio]
+      responses:
+        '200':
+          description: Total value, returns, drawdown
+
+  /api/portfolio/daily-report:
+    get:
+      summary: Daily P&L report
+      operationId: getDailyReport
+      tags: [Portfolio]
+      responses:
+        '200':
+          description: Today's P&L breakdown
+
+  /api/indicators/{symbol}:
+    get:
+      summary: Technical indicators
+      operationId: getIndicators
+      tags: [Analytics]
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+          example: AAPL
+      responses:
+        '200':
+          description: Technical indicators for the symbol
+
+  /api/scan:
+    get:
+      summary: Market scan
+      description: Scan all watchlist symbols for signals.
+      operationId: scanMarket
+      tags: [Analytics]
+      responses:
+        '200':
+          description: Signals across watchlist
+
+  /api/tearsheet/{strategy}:
+    get:
+      summary: Strategy tearsheet (JSON)
+      operationId: getTearsheet
+      tags: [Analytics]
+      parameters:
+        - name: strategy
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [turtle, mean_reversion, hybrid]
+      responses:
+        '200':
+          description: Full backtest tearsheet
+
+  /api/tearsheet/{strategy}/html:
+    get:
+      summary: Strategy tearsheet (HTML)
+      operationId: getTearsheetHtml
+      tags: [Analytics]
+      parameters:
+        - name: strategy
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: HTML tearsheet
+
+  /api/strategy/{name}:
+    get:
+      summary: Get strategy config
+      operationId: getStrategy
+      tags: [Strategies]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Strategy config and current state
+
+  /api/strategy/{name}/pause:
+    post:
+      summary: Pause strategy
+      operationId: pauseStrategy
+      tags: [Strategies]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Strategy paused
+
+  /api/strategy/{name}/resume:
+    post:
+      summary: Resume strategy
+      operationId: resumeStrategy
+      tags: [Strategies]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Strategy resumed
+
+  /api/strategy/{name}/config:
+    post:
+      summary: Update strategy parameters
+      operationId: updateStrategyConfig
+      tags: [Strategies]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Strategy-specific configuration parameters
+      responses:
+        '200':
+          description: Config updated
+
+  /api/backtest/{strategy}:
+    post:
+      summary: Run backtest
+      operationId: runBacktest
+      tags: [Strategies]
+      parameters:
+        - name: strategy
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Backtest results
+
+  /api/strategy/{strategy}/propose:
+    post:
+      summary: AI-propose parameter changes
+      operationId: proposeParams
+      tags: [Strategies]
+      parameters:
+        - name: strategy
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: AI-suggested parameter adjustments
+
+  /api/param-history/{strategy}:
+    get:
+      summary: Parameter change history
+      operationId: getParamHistory
+      tags: [Strategies]
+      parameters:
+        - name: strategy
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Parameter change log
+
+  /scorecard:
+    get:
+      summary: Risk scorecard
+      operationId: getScorecard
+      tags: [Risk]
+      responses:
+        '200':
+          description: Overall risk scorecard
+
+  /scorecard/{account}:
+    get:
+      summary: Per-account scorecard
+      operationId: getScorecardByAccount
+      tags: [Risk]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Account risk scorecard
+
+  /risk-gate:
+    get:
+      summary: Risk gate status
+      operationId: getRiskGate
+      tags: [Risk]
+      responses:
+        '200':
+          description: Halt checks and circuit breaker state
+
+  /risk-gate/unhalt/{account}:
+    post:
+      summary: Lift account halt
+      operationId: unhaltAccount
+      tags: [Risk]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Halt lifted
+
+  /risk-gate/unhalt-portfolio:
+    post:
+      summary: Lift portfolio-wide halt
+      operationId: unhaltPortfolio
+      tags: [Risk]
+      responses:
+        '200':
+          description: Portfolio halt lifted
+
+  /api/audit/trades:
+    get:
+      summary: Trade audit log
+      operationId: getTradeAudit
+      tags: [Audit]
+      responses:
+        '200':
+          description: Full trade history
+
+  /api/analytics/slippage:
+    get:
+      summary: Slippage analysis
+      operationId: getSlippage
+      tags: [Audit]
+      responses:
+        '200':
+          description: Execution slippage stats
+
+  /api/activities/fills:
+    get:
+      summary: Order fills
+      operationId: getFills
+      tags: [Audit]
+      responses:
+        '200':
+          description: Fill activity
+
+  /api/reports/daily:
+    get:
+      summary: Daily report (JSON)
+      operationId: getDailyReportJson
+      tags: [Audit]
+      responses:
+        '200':
+          description: Daily trading report
+
+  /api/reports/daily/text:
+    get:
+      summary: Daily report (plain text)
+      operationId: getDailyReportText
+      tags: [Audit]
+      responses:
+        '200':
+          description: Human-readable daily report
+
+  /plans:
+    get:
+      summary: All trading plans
+      operationId: getPlans
+      tags: [Intelligence]
+      responses:
+        '200':
+          description: Active trading plans
+
+  /regime:
+    get:
+      summary: Market regime
+      operationId: getRegime
+      tags: [Intelligence]
+      responses:
+        '200':
+          description: Current market regime assessment
+
+  /recent:
+    get:
+      summary: Recent news
+      operationId: getNews
+      tags: [Intelligence]
+      responses:
+        '200':
+          description: Recent market news
+
+  /api/alerts:
+    get:
+      summary: Active alerts
+      operationId: getAlerts
+      tags: [Status]
+      responses:
+        '200':
+          description: All active alerts
+
+tags:
+  - name: Status
+    description: System status, accounts, positions
+  - name: Portfolio
+    description: Portfolio history, summary, exposure
+  - name: Analytics
+    description: Technical indicators, market scan, tearsheets
+  - name: Strategies
+    description: Strategy management, backtesting, configuration
+  - name: Risk
+    description: Risk gates, scorecards, circuit breakers
+  - name: Audit
+    description: Trade audit, slippage, fills, reports
+  - name: Intelligence
+    description: AI trading plans, market regime, news
