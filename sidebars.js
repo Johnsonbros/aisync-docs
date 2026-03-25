@@ -57,6 +57,8 @@ const sidebars = {
         "internal/wolf-trader",
         "internal/skillforge",
         "internal/embedding-providers",
+        "internal/jbp-answering",
+        "internal/litellm",
       ],
     },
   ],
