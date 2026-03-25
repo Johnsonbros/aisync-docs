@@ -1,6 +1,6 @@
 const sidebars = {
   tutorialSidebar: [
-    // ── Public / Product ────────────────────────────────────────────────
+    // Public / Product
     "intro",
     "getting-started",
     "features",
@@ -9,7 +9,19 @@ const sidebars = {
     "support",
     "privacy",
 
-    // ── Developer ────────────────────────────────────────────────────────
+    // Legal
+    {
+      type: "category",
+      label: "Legal",
+      collapsed: true,
+      items: [
+        "terms-of-service",
+        "privacy",
+        "service-agreement",
+      ],
+    },
+
+    // Developer
     {
       type: "category",
       label: "Developer",
@@ -21,7 +33,7 @@ const sidebars = {
       ],
     },
 
-    // ── API Reference ────────────────────────────────────────────────────
+    // API Reference
     {
       type: "category",
       label: "API Reference",
@@ -34,7 +46,7 @@ const sidebars = {
       ],
     },
 
-    // ── Reference ────────────────────────────────────────────────────────
+    // Reference
     {
       type: "category",
       label: "Reference",
@@ -44,7 +56,7 @@ const sidebars = {
       ],
     },
 
-    // ── Internal ─────────────────────────────────────────────────────────
+    // Internal
     {
       type: "category",
       label: "Internal",
@@ -62,6 +74,7 @@ const sidebars = {
         "internal/qdrant",
         "internal/n8n",
         "internal/searxng",
+        "internal/llc-formation",
       ],
     },
   ],
